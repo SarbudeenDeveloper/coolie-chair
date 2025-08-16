@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dust Chair — Coolie Tribute</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --panel: #121828;
+      --ink: #e8eefc;
+      --ink-dim: #b9c2d6;
+      --accent: #6ea8fe;
+      --accent-2: #8f9cff;
+      --good: #6efecb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(1000px 600px at 70% -20%, #1a2440 0%, var(--bg) 50%);
+      color: var(--ink);
+      font: 16px/1.4 system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      min-height: 100dvh;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+    header {
+      padding: 18px 22px;
+      display: flex; gap: 14px; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid #1a2033;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.05));
+    }
+    .brand { font-weight: 700; letter-spacing: 0.3px; }
+    .sub { color: var(--ink-dim); font-size: 0.9rem; }
+
+    main {
+      display: grid; grid-template-columns: 1fr 320px; gap: 16px;
+      padding: 16px; max-width: 1200px; margin: 0 auto; width: 100%;
+    }
+
+    .stage-wrap {
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.25));
+      border: 1px solid #1b2237; border-radius: 18px; overflow: hidden;
+      position: relative;
+      min-height: 520px;
+      display: grid;
+      place-items: center;
+    }
+    .stage {
+      position: relative; width: min(92%, 900px); aspect-ratio: 16/9;
+      border-radius: 16px; overflow: hidden; isolation: isolate;
+      background: radial-gradient(800px 420px at 50% 60%, rgba(255,255,255,0.05), rgba(0,0,0,0.2) 60%, transparent 100%);
+      box-shadow: inset 0 0 120px rgba(0,0,0,0.6);
+    }
+    canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+    .controls {
+      background: var(--panel); border: 1px solid #1b2237; border-radius: 18px;
+      padding: 16px; position: sticky; top: 12px; align-self: start;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+    }
+    .controls h3 { margin: 0 0 10px; font-size: 1rem; color: var(--ink); }
+    .controls .row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; margin: 10px 0; }
+    .controls label { color: var(--ink-dim); font-size: 0.9rem; }
+    .controls input[type="range"] { width: 100%; }
+    .controls .btns { display: grid; gap: 8px; margin-top: 12px; }
+    button, .file-label {
+      appearance: none; border: 1px solid #243153; border-radius: 12px;
+      background: linear-gradient(180deg, #223058, #17203b);
+      color: var(--ink); padding: 10px 12px; font-weight: 600; letter-spacing: .2px;
+      cursor: pointer; transition: .2s ease transform, .2s ease filter;
+    }
+    button:hover, .file-label:hover { filter: brightness(1.12); }
+    button:active { transform: translateY(1px) scale(.99); }
+    .ghost { background: transparent; border-color: #2b375a; }
+    .accent { background: linear-gradient(180deg, var(--accent), var(--accent-2)); color: #0a0e1a; border-color: transparent; }
+    .good { background: linear-gradient(180deg, var(--good), #64f0ff); color: #07151c; border-color: transparent; }
+
+    .file { display:none; }
+    .file-label { display: inline-flex; gap: 10px; align-items: center; justify-content: center; }
+
+    .hint { color: var(--ink-dim); font-size: 0.85rem; margin-top: 6px; }
+
+    footer { text-align: center; color: #8691ad; font-size: 0.9rem; padding: 10px; }
+    .pill { display: inline-block; padding: 3px 8px; border-radius: 999px; background: #1b2237; border:1px solid #243153; margin-left: 8px; font-size: .8rem; color: #a2aed0; }
+
+    .badge { position:absolute; right: 12px; top: 12px; background: rgba(0,0,0,.45); border: 1px solid #2b3455; padding: 6px 10px; border-radius: 999px; font-size: .8rem; color: #cfe0ff; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="brand">Rajini "Coolie" Dust Chair</div>
+      <div class="sub">Drop an image on the chair → Snap to dust → Watch it scatter ✨</div>
+    </div>
+    <div><span class="pill">Pure HTML + JS (no libs)</span></div>
+  </header>
+
+  <main>
+    <section class="stage-wrap">
+      <div class="stage" id="stage">
+        <div class="badge" id="status">Idle</div>
+        <canvas id="chairLayer" aria-label="chair"></canvas>
+        <canvas id="imageLayer" aria-label="image"></canvas>
+        <canvas id="dustLayer" aria-label="dust"></canvas>
+      </div>
+    </section>
+
+    <aside class="controls">
+      <h3>Controls</h3>
+      <label class="file-label" for="file"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 16V4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 9l5-5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="4" y="16" width="16" height="4" rx="2" stroke="currentColor" stroke-width="2"/></svg> Upload Image</label>
+      <input class="file" id="file" type="file" accept="image/*" />
+
+      <div class="row"><label for="density">Dust density</label><input id="density" type="range" min="2" max="10" step="1" value="5"></div>
+      <div class="row"><label for="size">Particle size</label><input id="size" type="range" min="1" max="4" step="1" value="2"></div>
+      <div class="row"><label for="blast">Blast power</label><input id="blast" type="range" min="5" max="30" step="1" value="15"></div>
+      <div class="row"><label for="gravity">Gravity</label><input id="gravity" type="range" min="0" max="1" step="0.02" value="0.18"></div>
+      <div class="row"><label for="wind">Wind</label><input id="wind" type="range" min="-0.6" max="0.6" step="0.02" value="0.12"></div>
+
+      <div class="btns">
+        <button id="btnSeat" class="ghost">Place on Chair</button>
+        <button id="btnSnap" class="accent">Disintegrate</button>
+        <button id="btnReset" class="good">Reset</button>
+      </div>
+      <div class="hint">Tip: You can also <b>drag & drop</b> an image onto the stage.</div>
+    </aside>
+  </main>
+
+  <footer>
+    Tribute effect inspired by the movie idea — purely for fun, no harm; just pixels becoming dust ✨
+  </footer>
+
+<script>
+(function() {
+  const stage = document.getElementById('stage');
+  const chairCanvas = document.getElementById('chairLayer');
+  const imageCanvas = document.getElementById('imageLayer');
+  const dustCanvas = document.getElementById('dustLayer');
+  const statusEl = document.getElementById('status');
+
+  const fileInput = document.getElementById('file');
+  const btnSeat = document.getElementById('btnSeat');
+  const btnSnap = document.getElementById('btnSnap');
+  const btnReset = document.getElementById('btnReset');
+
+  const densityEl = document.getElementById('density');
+  const sizeEl = document.getElementById('size');
+  const blastEl = document.getElementById('blast');
+  const gravityEl = document.getElementById('gravity');
+  const windEl = document.getElementById('wind');
+
+  let dpr = Math.max(1, window.devicePixelRatio || 1);
+
+  const ctxChair = chairCanvas.getContext('2d');
+  const ctxImage = imageCanvas.getContext('2d');
+  const ctxDust = dustCanvas.getContext('2d');
+
+  function resizeCanvases() {
+    const rect = stage.getBoundingClientRect();
+    [chairCanvas, imageCanvas, dustCanvas].forEach(cv => {
+      cv.width = Math.floor(rect.width * dpr);
+      cv.height = Math.floor(rect.height * dpr);
+      cv.style.width = rect.width + 'px';
+      cv.style.height = rect.height + 'px';
+    });
+    drawChair();
+    if (currentImageBitmap) {
+      drawImageOnChair(currentImageBitmap); // keep image fitted after resize
+    }
+  }
+  window.addEventListener('resize', resizeCanvases);
+
+  // --- Draw stylized chair on the chair layer ---
+  function drawChair() {
+    const w = chairCanvas.width, h = chairCanvas.height;
+    const g = ctxChair;
+    g.clearRect(0,0,w,h);
+
+    // floor gradient
+    const grad = g.createLinearGradient(0, h*0.65, 0, h);
+    grad.addColorStop(0, 'rgba(255,255,255,0.02)');
+    grad.addColorStop(1, 'rgba(0,0,0,0.35)');
+    g.fillStyle = grad;
+    g.fillRect(0, h*0.65, w, h*0.35);
+
+    // chair parameters
+    const cx = w * 0.54;
+    const cy = h * 0.62;
+    const seatW = w * 0.23;
+    const seatH = h * 0.06;
+
+    // shadow
+    g.save();
+    g.filter = 'blur(' + (6*dpr) + 'px)';
+    g.fillStyle = 'rgba(0,0,0,0.6)';
+    g.beginPath();
+    g.ellipse(cx, cy + seatH*2.1, seatW*0.95, seatH*0.9, 0, 0, Math.PI*2);
+    g.fill();
+    g.restore();
+
+    // backrest
+    roundedRect(g, cx - seatW*0.45, cy - seatH*4.8, seatW*0.9, seatH*4.5, 10*dpr, '#2a3254', '#6ea8fe');
+    // seat
+    roundedRect(g, cx - seatW/2, cy - seatH/2, seatW, seatH, 10*dpr, '#202a49', '#8f9cff');
+
+    // legs
+    g.lineWidth = 10*dpr; g.lineCap = 'round';
+    g.strokeStyle = '#26335a';
+    g.beginPath();
+    g.moveTo(cx - seatW*0.45, cy + seatH*0.5); g.lineTo(cx - seatW*0.45, cy + seatH*2.2);
+    g.moveTo(cx + seatW*0.45, cy + seatH*0.5); g.lineTo(cx + seatW*0.45, cy + seatH*2.2);
+    g.stroke();
+
+    // highlight edges
+    g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 4*dpr;
+    g.beginPath();
+    g.moveTo(cx - seatW/2 + 6*dpr, cy - seatH/2 + 2*dpr); g.lineTo(cx + seatW/2 - 6*dpr, cy - seatH/2 + 2*dpr);
+    g.stroke();
+  }
+
+  function roundedRect(g, x, y, w, h, r, fill, edge) {
+    const grd = g.createLinearGradient(x, y, x, y+h);
+    grd.addColorStop(0, shade(fill, 20));
+    grd.addColorStop(1, fill);
+
+    g.beginPath();
+    g.moveTo(x+r, y);
+    g.arcTo(x+w, y, x+w, y+h, r);
+    g.arcTo(x+w, y+h, x, y+h, r);
+    g.arcTo(x, y+h, x, y, r);
+    g.arcTo(x, y, x+w, y, r);
+    g.closePath();
+    g.fillStyle = grd; g.fill();
+
+    g.strokeStyle = edge; g.globalAlpha = 0.4; g.lineWidth = 2*dpr; g.stroke();
+    g.globalAlpha = 1;
+  }
+  function shade(hex, amt){
+    // simple lighten/darken for #rrggbb
+    const c = hex.replace('#','');
+    const n = parseInt(c,16);
+    let r = (n>>16)&255, g=(n>>8)&255, b=n&255;
+    r = clamp(r+amt,0,255); g=clamp(g+amt,0,255); b=clamp(b+amt,0,255);
+    return '#' + ((1<<24) + (r<<16) + (g<<8) + b).toString(16).slice(1);
+  }
+  function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+
+  // --- Image placement ---
+  let currentImageBitmap = null;
+  let placedRect = null; // {x,y,w,h} in canvas pixels
+
+  function drawImageOnChair(bitmap) {
+    const g = ctxImage;
+    const W = imageCanvas.width, H = imageCanvas.height;
+    g.clearRect(0,0,W,H);
+
+    // Target area:
+    // place above the seat; reserve margins
+    const targetW = W * 0.22; // width relative to canvas
+    const scale = Math.min(targetW/bitmap.width, (H*0.38)/bitmap.height);
+    const w = Math.floor(bitmap.width * scale);
+    const h = Math.floor(bitmap.height * scale);
+
+    // seat center (from drawChair)
+    const seatX = W * 0.54;
+    const seatY = H * 0.62;
+
+    const x = Math.floor(seatX - w/2);
+    const y = Math.floor(seatY - h - (H*0.06));
+
+    // soft drop shadow
+    g.save();
+    g.filter = 'drop-shadow(0px ' + (6*dpr) + 'px ' + (14*dpr) + 'px rgba(0,0,0,0.55))';
+    g.drawImage(bitmap, x, y, w, h);
+    g.restore();
+
+    placedRect = {x, y, w, h};
+    updateStatus('Ready');
+  }
+
+  async function handleFile(file) {
+    if (!file) return;
+    updateStatus('Loading…');
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = async () => {
+      currentImageBitmap = await createImageBitmap(img);
+      drawImageOnChair(currentImageBitmap);
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => { updateStatus('Load failed'); };
+    img.src = url;
+  }
+
+  fileInput.addEventListener('change', (e) => handleFile(e.target.files[0]));
+
+  // Drag & drop
+  stage.addEventListener('dragover', e => { e.preventDefault(); stage.style.outline = '2px dashed #6ea8fe'; });
+  stage.addEventListener('dragleave', e => { stage.style.outline = 'none'; });
+  stage.addEventListener('drop', e => {
+    e.preventDefault(); stage.style.outline = 'none';
+    const f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) handleFile(f);
+  });
+
+  btnSeat.addEventListener('click', () => {
+    if (currentImageBitmap) drawImageOnChair(currentImageBitmap);
+  });
+
+  // --- Dust disintegration ---
+  let particles = [];
+  let animId = null;
+  let hasSnapped = false;
+
+  function disintegrate() {
+    if (!placedRect) { pulse(statusEl); updateStatus('Upload an image first'); return; }
+    if (hasSnapped) return; // prevent double
+    hasSnapped = true;
+
+    const {x, y, w, h} = placedRect;
+    const imgData = ctxImage.getImageData(x, y, w, h);
+    const data = imgData.data;
+
+    const step = parseInt(densityEl.value, 10);        // bigger step => fewer particles
+    const psize = parseInt(sizeEl.value, 10) * dpr;     // particle size in device px
+    const blast = parseFloat(blastEl.value);            // outward speed
+    const gravity = parseFloat(gravityEl.value);        // downward accel per frame
+    const wind = parseFloat(windEl.value);              // horizontal accel
+
+    particles = [];
+
+    // center of the placed image
+    const cx = x + w/2, cy = y + h/2;
+
+    for (let py = 0; py < h; py += step) {
+      for (let px = 0; px < w; px += step) {
+        const idx = (py * w + px) * 4;
+        const a = data[idx+3];
+        if (a < 20) continue; // skip transparent
+        const r = data[idx], g = data[idx+1], b = data[idx+2];
+        const worldX = x + px;
+        const worldY = y + py;
+
+        // direction from center + random
+        const dx = worldX - cx;
+        const dy = worldY - cy;
+        const dist = Math.hypot(dx, dy) || 1;
+        const dirX = dx / dist;
+        const dirY = dy / dist;
+
+        const spread = (0.4 + Math.random()*0.8) * blast; // magnitude
+        const vx0 = dirX * spread + (Math.random()-0.5)*2; // random jitter
+        const vy0 = dirY * spread - (Math.random()*3 + 1.2); // give uplift
+
+        particles.push({
+          x: worldX, y: worldY,
+          vx: vx0, vy: vy0,
+          a: 1, fade: 0.008 + Math.random()*0.006,
+          r, g, b,
+          size: psize * (0.8 + Math.random()*0.6)
+        });
+      }
+    }
+
+    // Fade out original image quickly to reveal dust
+    fadeOutImageLayer(280);
+
+    // Start animating
+    startAnimation({gravity, wind});
+    updateStatus('Disintegrating…');
+  }
+
+  btnSnap.addEventListener('click', disintegrate);
+
+  function fadeOutImageLayer(durationMs=300) {
+    const start = performance.now();
+    const original = ctxImage.getImageData(0,0,imageCanvas.width,imageCanvas.height);
+    function f(t) {
+      const now = performance.now();
+      const p = clamp((now - start)/durationMs, 0, 1);
+      ctxImage.putImageData(original, 0, 0);
+      ctxImage.globalAlpha = 1 - p;
+      ctxImage.fillStyle = 'rgba(0,0,0,1)';
+      ctxImage.fillRect(0,0,imageCanvas.width,imageCanvas.height);
+      ctxImage.globalAlpha = 1;
+      if (p < 1) requestAnimationFrame(f); else ctxImage.clearRect(0,0,imageCanvas.width,imageCanvas.height);
+    }
+    requestAnimationFrame(f);
+  }
+
+  function startAnimation({gravity, wind}) {
+    cancelAnimationFrame(animId);
+    const g = ctxDust;
+    function tick() {
+      g.clearRect(0,0,dustCanvas.width,dustCanvas.height);
+
+      // mild ambient swirl using time-based sine
+      const t = performance.now() * 0.0015;
+      const swirl = Math.sin(t*1.7) * 0.12;
+
+      for (let p of particles) {
+        p.vx += wind*0.02 + swirl*0.01;
+        p.vy += gravity*0.12;
+        p.x += p.vx; p.y += p.vy;
+        p.a -= p.fade;
+        if (p.a <= 0) { p.a = 0; continue; }
+
+        g.globalAlpha = p.a;
+        g.fillStyle = `rgb(${p.r},${p.g},${p.b})`;
+        g.fillRect(p.x, p.y, p.size, p.size);
+      }
+
+      g.globalAlpha = 1;
+
+      // Remove fully faded particles to save work
+      particles = particles.filter(p => p.a > 0 && p.x > -50 && p.x < dustCanvas.width+50 && p.y > -50 && p.y < dustCanvas.height+50);
+
+      if (particles.length > 0) {
+        animId = requestAnimationFrame(tick);
+      } else {
+        updateStatus('Done');
+      }
+    }
+    animId = requestAnimationFrame(tick);
+  }
+
+  function resetAll() {
+    cancelAnimationFrame(animId); particles = []; hasSnapped = false;
+    ctxImage.clearRect(0,0,imageCanvas.width,imageCanvas.height);
+    ctxDust.clearRect(0,0,dustCanvas.width,dustCanvas.height);
+    placedRect = null; updateStatus('Idle');
+  }
+  btnReset.addEventListener('click', resetAll);
+
+  function updateStatus(txt){ statusEl.textContent = txt; }
+  function pulse(el){ el.style.transform = 'scale(1.05)'; setTimeout(()=>{ el.style.transform=''; }, 200); }
+
+  // Initial sizing and demo image
+  resizeCanvases();
+
+  // Provide a tiny built-in silhouette demo so users see effect without uploading
+  const DEMO_SVG = `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(`
+    <svg xmlns='http://www.w3.org/2000/svg' width='512' height='512' viewBox='0 0 512 512'>
+      <defs>
+        <linearGradient id='g' x1='0' x2='0' y1='0' y2='1'>
+          <stop offset='0%' stop-color='#e6f0ff'/>
+          <stop offset='100%' stop-color='#9db4ff'/>
+        </linearGradient>
+      </defs>
+      <rect width='100%' height='100%' fill='transparent'/>
+      <g>
+        <circle cx='256' cy='176' r='94' fill='url(#g)'/>
+        <path d='M96 422c18-88 93-136 160-136s142 48 160 136H96z' fill='url(#g)'/>
+      </g>
+    </svg>
+  `)}`;
+
+  (async function loadDemo(){
+    const img = new Image();
+    img.onload = async () => {
+      currentImageBitmap = await createImageBitmap(img);
+      drawImageOnChair(currentImageBitmap);
+    };
+    img.src = DEMO_SVG;
+  })();
+})();
+</script>
+</body>
+</html>
